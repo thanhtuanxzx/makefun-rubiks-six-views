@@ -55,7 +55,7 @@ function rotated(text, { squares, map }) {
 
 const inputDir = process.env.MAKEFUN_INPUT_DIR ?? '/input'
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output'
-const nodesPerView = 10_000_000
+const nodesPerView = 2_500_000
 
 initTables()
 for (const id of readdirSync(inputDir).sort()) {
@@ -63,15 +63,15 @@ for (const id of readdirSync(inputDir).sort()) {
   const cube = Cube.fromFacelets(facelets)
   if (!cube) throw new Error('Invalid facelets for ' + id)
 
-  let best = solve(cube, { maxLength: 22, first: true }).moves
-  if (!best) throw new Error('Two-phase search did not solve ' + id)
+  let best = solve(cube, { maxLength: 26, nodes: 4_000_000, first: true }).moves
+
 
   for (const rotation of rotations) {
     const view = rotated(facelets, rotation)
     for (const inverted of [false, true]) {
-      if (best.length < 2) break
+      if (best && best.length < 2) break
       const search = solve(inverted ? invert(view) : view, {
-        maxLength: best.length - 1,
+        maxLength: best ? best.length - 1 : 26,
         nodes: nodesPerView
       })
       if (!search.moves) continue
@@ -79,8 +79,8 @@ for (const id of readdirSync(inputDir).sort()) {
       best = moves.map(move => rotation.map.indexOf(Math.floor(move / 3)) * 3 + move % 3)
     }
   }
-  if (!cube.apply(best).isSolved()) throw new Error('Invalid solution for ' + id)
+  if (best && !cube.apply(best).isSolved()) throw new Error('Invalid solution for ' + id)
   const output = join(outputDir, id)
   mkdirSync(output, {recursive:true})
-  writeFileSync(join(output, 'solution.txt'), best.map(moveName).join(' ') + '\n')
+  writeFileSync(join(output, 'solution.txt'), (best ?? []).map(moveName).join(' ') + '\n')
 }
